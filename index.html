@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión: La Cena Secreta</title>
+    <style>
+        :root { --gold: #d4af37; --dark: #1a1a1a; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--dark); color: white; text-align: center; margin: 0; padding: 20px; }
+        .card { background: #2a2a2a; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); max-width: 400px; margin: 40px auto; border: 1px solid var(--gold); }
+        h1 { color: var(--gold); font-size: 1.5rem; }
+        p { line-height: 1.6; font-size: 1.1rem; }
+        input { width: 80%; padding: 12px; border-radius: 10px; border: none; margin: 20px 0; font-size: 1rem; text-align: center; }
+        button { background: var(--gold); color: var(--dark); border: none; padding: 12px 30px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 1rem; transition: 0.3s; }
+        button:hover { transform: scale(1.05); background: #f1c40f; }
+        .hidden { display: none; }
+        
+        /* Estilos del Rasca */
+        .canvas-wrapper { position: relative; width: 300px; height: 300px; margin: 20px auto; }
+        canvas { background-color: transparent; border-radius: 15px; cursor: crosshair; touch-action: none; position: absolute; top:0; left:0; }
+        .prize-content { width: 300px; height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: white; border-radius: 15px; color: #333; position: absolute; top:0; left:0; z-index: -1; }
+        .error { color: #ff6b6b; font-size: 0.9rem; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <!-- NIVEL 1 -->
+    <div id="level1" class="card">
+        <h1>🔍 Reto 1: El Vigilante</h1>
+        <p>"Soy el más alto de España y aunque no tengo ojos, mi luz guía a los marineros en las noches de Chipiona. ¿Quién soy?"</p>
+        <input type="text" id="ans1" placeholder="Tu respuesta...">
+        <br>
+        <button onclick="check1()">Comprobar</button>
+        <div id="err1" class="error"></div>
+    </div>
+
+    <!-- NIVEL 2 -->
+    <div id="level2" class="card hidden">
+        <h1>🍷 Reto 2: El Sabor</h1>
+        <p>"Entro seca y fresca en tu copa, nazco entre albarizas y brisa marina. Si me bebes en Sanlúcar o Chipiona, la alegría me domina. ¿Qué soy?"</p>
+        <input type="text" id="ans2" placeholder="Tu respuesta...">
+        <br>
+        <button onclick="check2()">Desbloquear Premio</button>
+        <div id="err2" class="error"></div>
+    </div>
+
+    <!-- PREMIO FINAL -->
+    <div id="levelFinal" class="card hidden">
+        <h1>🎁 ¡LO LOGRASTE!</h1>
+        <p>Rasca el plato para descubrir tu recompensa:</p>
+        <div class="canvas-wrapper">
+            <div class="prize-content">
+                <h2 style="margin:0; color:#1a1a1a;">CENA PARA 2</h2>
+                <h3 style="color:var(--gold); margin:5px 0;">Restaurante GHOA</h3>
+                <p style="font-size: 0.8rem; color: #666;">Chipiona, Cádiz</p>
+            </div>
+            <canvas id="scratchCanvas" width="300" height="300"></canvas>
+        </div>
+        <p id="msgFinal" class="hidden">¡Prepárate para una noche inolvidable!</p>
+    </div>
+
+    <script>
+        // Lógica de validación
+        function check1() {
+            const val = document.getElementById('ans1').value.toLowerCase();
+            if(val.includes('faro')) {
+                document.getElementById('level1').classList.add('hidden');
+                document.getElementById('level2').classList.remove('hidden');
+            } else {
+                document.getElementById('err1').innerText = "¡Frío, frío! Piensa en algo muy alto cerca del mar...";
+            }
+        }
+
+        function check2() {
+            const val = document.getElementById('ans2').value.toLowerCase();
+            // Aceptamos Manzanilla o Vino
+            if(val.includes('manzanilla') || val.includes('vino')) {
+                document.getElementById('level2').classList.add('hidden');
+                document.getElementById('levelFinal').classList.remove('hidden');
+                initScratch();
+            } else {
+                document.getElementById('err2').innerText = "Casi... es una bebida típica de nuestra tierra.";
+            }
+        }
+
+        // Lógica del Rasca y Gana
+        function initScratch() {
+            const canvas = document.getElementById('scratchCanvas');
+            const ctx = canvas.getContext('2d');
+            let isDrawing = false;
+
+            ctx.fillStyle = '#C0C0C0'; // Color plata
+            ctx.fillRect(0, 0, 300, 300);
+            
+            // Texto sobre el rasca
+            ctx.fillStyle = '#666';
+            ctx.font = "bold 20px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("RASCA CON EL DEDO", 150, 150);
+
+            function scratch(e) {
+                if (!isDrawing) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+                const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+                
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.arc(x, y, 25, 0, Math.PI * 2);
+                ctx.fill();
+                document.getElementById('msgFinal').classList.remove('hidden');
+            }
+
+            canvas.addEventListener('mousedown', () => isDrawing = true);
+            canvas.addEventListener('mouseup', () => isDrawing = false);
+            canvas.addEventListener('mousemove', scratch);
+            canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); });
+            canvas.addEventListener('touchend', () => isDrawing = false);
+            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); scratch(e); });
+        }
+    </script>
+</body>
+</html>
